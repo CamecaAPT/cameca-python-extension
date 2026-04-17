@@ -2,15 +2,59 @@ import functools
 import inspect
 import logging
 import time
+import traceback
+
+from cameca_apt.extension.host_proxy import host
+from cameca_apt.extension.models import HostLogLevel, HostLogRecord
+
+
+class RpcLogHandler(logging.Handler):
+    def __init__(self, level: logging._Level) -> None:
+        super().__init__(level)
+
+    def emit(self, record: logging.LogRecord) -> None:
+        try:
+            exc_text = None
+            if record.exc_info and record.exc_info[0] is not None:
+                exc_text = "".join(traceback.format_exception(*record.exc_info))
+
+            host.log(
+                HostLogRecord(
+                    level=self._map_to_host_level(record.levelno),
+                    loggerName=record.name,
+                    message=record.getMessage(),
+                    timestamp=record.created,
+                    exception=exc_text,
+                    stackInfo=record.stack_info,
+                )
+            )
+        except Exception:
+            self.handleError(record)
+
+    @staticmethod
+    def _map_to_host_level(level: logging._Level) -> HostLogLevel:
+        if level == logging.DEBUG:
+            return HostLogLevel.DEBUG
+        elif level == logging.INFO:
+            return HostLogLevel.INFO
+        elif level == logging.WARNING:
+            return HostLogLevel.WARNING
+        elif level == logging.ERROR:
+            return HostLogLevel.ERROR
+        else:
+            return HostLogLevel.CRITICAL
 
 
 def configure_logging(verbose: bool):
+    level = logging.DEBUG if verbose else logging.INFO
     logging.basicConfig(
-        level=logging.DEBUG if verbose else logging.INFO,
+        level=level,
         format="%(asctime)s [%(levelname)s] %(message)s",
         datefmt="%H:%M:%S",
         force=True,
     )
+    rpc_handler = RpcLogHandler(level)
+    logging.getLogger().addHandler(rpc_handler)
 
 
 def log_call(logger: logging.Logger | None = None, level: int = logging.DEBUG):

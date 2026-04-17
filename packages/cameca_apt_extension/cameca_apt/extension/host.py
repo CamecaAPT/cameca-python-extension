@@ -1,7 +1,11 @@
-from abc import ABC
+from abc import ABC, abstractmethod
+
+from cameca_apt.extension.models import HostLogRecord
 
 
 class Host(ABC):
     """Interface of available methods exposed by the Host"""
 
-    pass
+    @abstractmethod
+    def log(self, record: HostLogRecord):
+        pass
