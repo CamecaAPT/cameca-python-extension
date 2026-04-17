@@ -11,5 +11,31 @@ readme = "README.md"
 license = { text = "MIT" }
 authors = [{ name = "CAMECA Instruments, Inc.", email = "jim.payne@ametek.com" }]
 
+[project.scripts]
+launch-extension = "cameca_apt.extension.launcher:main"
+
 [tool.hatch.build.targets.wheel]
 packages = ["cameca_apt"]
+
+[project.optional-dependencies]
+lint = [
+    "ruff", "mypy"
+]
+
+[tool.ruff]
+line-length = 88
+
+[tool.ruff.lint]
+select = [
+    "E",   # pycodestyle errors
+    "F",   # pyflakes (unused import, undefined names, etc)
+    "I",   # isort (import ordering)
+    "UP",  # pyupgrade (modernize syntax)
+]
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
+
+[tool.mypy]
+strict = true

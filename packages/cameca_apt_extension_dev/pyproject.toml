@@ -5,11 +5,37 @@ build-backend = "hatchling.build"
 [project]
 name = "cameca-apt-extension-dev"
 version = "0.1.0-alpha.0"
-dependencies = ["cameca-apt-extension>=0.1.0a0", "numpy"]
+dependencies = ["cameca-apt-extension>=0.1.0a0"]
 description = "Python development launcher for testing Python extensions without host applications"
 readme = "README.md"
 license = { text = "MIT" }
 authors = [{ name = "CAMECA Instruments, Inc.", email = "jim.payne@ametek.com" }]
 
+[project.scripts]
+launch-extension = "cameca_apt.extension_dev.launcher:main"
+
 [tool.hatch.build.targets.wheel]
 packages = ["cameca_apt"]
+
+[project.optional-dependencies]
+lint = [
+    "ruff", "mypy"
+]
+
+[tool.ruff]
+line-length = 88
+
+[tool.ruff.lint]
+select = [
+    "E",   # pycodestyle errors
+    "F",   # pyflakes (unused import, undefined names, etc)
+    "I",   # isort (import ordering)
+    "UP",  # pyupgrade (modernize syntax)
+]
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
+
+[tool.mypy]
+strict = true
