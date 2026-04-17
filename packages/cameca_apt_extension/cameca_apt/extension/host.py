@@ -10,7 +10,7 @@ logger = logging.getLogger(__name__)
 class Host(HostBase):
     """Typed proxy for calling methods on the .NET host."""
 
-    __slots__ = ("_rpc_instance",)
+    __slots__ = ("_rpc",)
 
     def __init__(self, rpc: RpcPeer) -> None:
         self._rpc = rpc
