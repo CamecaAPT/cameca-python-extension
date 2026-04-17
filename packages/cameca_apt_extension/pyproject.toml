@@ -1,0 +1,15 @@
+[build-system]
+requires = ["hatchling >= 1.26"]
+build-backend = "hatchling.build"
+
+[project]
+name = "cameca-apt-extension"
+version = "0.1.0-alpha.0"
+dependencies = ["numpy"]
+description = "Core library for developing and running out of process extensions for CAMECA AP Suite or IVAS 6"
+readme = "README.md"
+license = { text = "MIT" }
+authors = [{ name = "CAMECA Instruments, Inc.", email = "jim.payne@ametek.com" }]
+
+[tool.hatch.build.targets.wheel]
+packages = ["cameca_apt"]

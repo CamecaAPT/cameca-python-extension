@@ -1,0 +1,15 @@
+[build-system]
+requires = ["hatchling >= 1.26"]
+build-backend = "hatchling.build"
+
+[project]
+name = "cameca-apt-extension-dev"
+version = "0.1.0-alpha.0"
+dependencies = ["cameca-apt-extension>=0.1.0a0", "numpy"]
+description = "Python development launcher for testing Python extensions without host applications"
+readme = "README.md"
+license = { text = "MIT" }
+authors = [{ name = "CAMECA Instruments, Inc.", email = "jim.payne@ametek.com" }]
+
+[tool.hatch.build.targets.wheel]
+packages = ["cameca_apt"]

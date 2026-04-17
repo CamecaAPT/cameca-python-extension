@@ -1,0 +1,4 @@
+# Python Extension Development for CAMECA AP Suite/IVAS 6
+This package provides resources for developing and running out of process Python extensions for CAMECA AP Suite or IVAS 6. This is intended to replace the existing recommended method of developing Python extensions that utilized Python.NET to load and run the Python code in-process. This approach provides better isolation, allows for persistance on the Python side, and better reliablity due to cleaner shutdown and cleanup.
+
+Developing a Python extension with this package still requires developing a C# extension that is used to load and call into the Python code. That extension serves as the bridge to the main extension public API, allows building interfaces, manages the seperate process lifecycle. In general, it should often be sufficient to scaffold a new C# extension from existing template and make only minor changes to trigger calls to the main Python functions.
