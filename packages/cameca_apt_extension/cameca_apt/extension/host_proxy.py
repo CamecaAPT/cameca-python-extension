@@ -1,7 +1,7 @@
 from typing import TYPE_CHECKING, Any, cast
 
 from cameca_apt.extension.host import Host
-from cameca_apt.extension.host_base import HostBase
+from cameca_apt.extension.rpc_host import RpcHost
 
 
 class HostProxy:
@@ -28,8 +28,8 @@ class HostProxy:
 # For type checking, treat the HostProxy as a Host instance
 if TYPE_CHECKING:
     # The IDE thinks HostProxy IS a HostBase
-    host: HostBase
+    host: Host
     # Fake initialization for type checking that abstract methods are implemented
-    _ = Host(cast(Any, None))
+    _ = RpcHost(cast(Any, None))
 else:
     host = HostProxy()

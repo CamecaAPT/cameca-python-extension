@@ -1,19 +1,7 @@
-import logging
-from typing import Any
-
-from cameca_apt.extension.host_base import HostBase
-from cameca_apt.extension.rpc import RpcPeer
-
-logger = logging.getLogger(__name__)
+from abc import ABC
 
 
-class Host(HostBase):
-    """Typed proxy for calling methods on the .NET host."""
+class Host(ABC):
+    """Interface of available methods exposed by the Host"""
 
-    __slots__ = ("_rpc",)
-
-    def __init__(self, rpc: RpcPeer) -> None:
-        self._rpc = rpc
-
-    def invoke_raw(self, method: str, *args) -> Any:
-        return self._rpc.invoke(method, args)
+    pass

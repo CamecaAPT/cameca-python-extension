@@ -3,11 +3,11 @@ import logging
 import socket
 import sys
 
-from cameca_apt.extension.host import Host
 from cameca_apt.extension.instances import host, registry
 from cameca_apt.extension.loader import load_file
 from cameca_apt.extension.observablity import configure_logging
 from cameca_apt.extension.rpc import RpcPeer
+from cameca_apt.extension.rpc_host import RpcHost
 
 logger = logging.getLogger(__name__)
 
@@ -33,7 +33,7 @@ def main():
         with socket.create_connection((args.host, args.port)) as sock:
             peer = RpcPeer(sock, registry)
             peer.start()
-            host._bind(Host(peer))
+            host._bind(RpcHost(peer))
             peer.wait()
     except Exception:
         logger.exception("A fatal error occured running the Python extension")
