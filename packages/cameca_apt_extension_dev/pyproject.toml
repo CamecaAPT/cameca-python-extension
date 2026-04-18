@@ -11,9 +11,6 @@ readme = "README.md"
 license = { text = "MIT" }
 authors = [{ name = "CAMECA Instruments, Inc.", email = "jim.payne@ametek.com" }]
 
-[project.scripts]
-launch-extension = "cameca_apt.extension_dev.launcher:main"
-
 [tool.hatch.build.targets.wheel]
 packages = ["cameca_apt"]
 
