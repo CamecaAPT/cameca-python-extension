@@ -21,4 +21,4 @@ class RpcHost(Host):
         return self._rpc.invoke(method, args)
 
     def log(self, record: HostLogRecord) -> None:
-        return self.invoke_raw("log", [prepare_rpc(record)])
+        return self.invoke_raw("log", prepare_rpc(record))
