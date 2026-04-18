@@ -55,6 +55,9 @@ def configure_logging(verbose: bool):
         datefmt="%H:%M:%S",
         force=True,
     )
+
+
+def attach_rpc_log_handler(level: logging._Level = logging.WARNING):
     rpc_handler = RpcLogHandler(level)
     logging.getLogger().addHandler(rpc_handler)
 
