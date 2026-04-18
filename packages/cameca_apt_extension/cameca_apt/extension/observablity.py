@@ -6,7 +6,7 @@ import logging
 import time
 import traceback
 
-from cameca_apt.extension.host_proxy import host
+from cameca_apt.extension.instances import host
 from cameca_apt.extension.models import HostLogLevel, HostLogRecord
 
 

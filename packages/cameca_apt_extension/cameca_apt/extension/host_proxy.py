@@ -1,7 +1,9 @@
-from typing import TYPE_CHECKING, Any, cast
+from typing import Any, cast
 
-from cameca_apt.extension.host import Host
 from cameca_apt.extension.rpc_host import RpcHost
+
+# Fake initialization so mypy verifies RpcHost implements all abstract methods
+_ = RpcHost(cast(Any, None))
 
 
 class HostProxy:
@@ -23,13 +25,3 @@ class HostProxy:
         if self._instance is None:
             raise RuntimeError("HostProxy is unbound")
         return getattr(self._instance, name)
-
-
-# For type checking, treat the HostProxy as a Host instance
-if TYPE_CHECKING:
-    # The IDE thinks HostProxy IS a HostBase
-    host: Host
-    # Fake initialization for type checking that abstract methods are implemented
-    _ = RpcHost(cast(Any, None))
-else:
-    host = HostProxy()
