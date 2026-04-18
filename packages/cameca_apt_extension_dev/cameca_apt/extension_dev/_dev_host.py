@@ -24,3 +24,6 @@ class DevHost(Host):
         logger.log(level, "[%s] %s", record.loggerName, record.message)
         if record.exception:
             logger.log(level, record.exception)
+
+    def filename(self) -> str:
+        return "No filename in DevHost"

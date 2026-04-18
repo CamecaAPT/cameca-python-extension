@@ -7,5 +7,9 @@ class Host(ABC):
     """Interface of available methods exposed by the Host"""
 
     @abstractmethod
-    def log(self, record: HostLogRecord):
+    def log(self, record: HostLogRecord) -> None:
+        pass
+
+    @abstractmethod
+    def filename(self) -> str:
         pass
