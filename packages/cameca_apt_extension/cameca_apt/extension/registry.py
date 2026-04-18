@@ -10,16 +10,20 @@ class MethodRegistry:
     def __init__(self) -> None:
         self._handlers: dict[str, Callable] = {}
 
-    def register(self, method: str) -> Callable:
+    def register(self, method: str | None = None) -> Callable:
         """Decorator factory.  Usage::
 
         @registry.register("demo.hello")
         def hello(name: str = "world") -> str:
             return f"Hello from Python, {name}"
+
+        @registry.register()
+        def hello(name: str = "world") -> str:
+            return f"Hello from Python, {name}"
         """
 
         def decorator(fn: Callable) -> Callable:
-            self._handlers[method] = fn
+            self._handlers[method if method is not None else fn.__name__] = fn
             return fn
 
         return decorator
