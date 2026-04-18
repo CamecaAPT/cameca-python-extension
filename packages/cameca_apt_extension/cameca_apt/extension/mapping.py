@@ -7,7 +7,6 @@ from typing import (
     TYPE_CHECKING,
     Any,
     TypeAlias,
-    TypeIs,
     TypeVar,
     get_args,
     get_origin,
@@ -16,6 +15,8 @@ from typing import (
 )
 
 if TYPE_CHECKING:
+    from typing import TypeIs
+
     from _typeshed import DataclassInstance
 
 
@@ -84,5 +85,5 @@ def to_typed(cls: type[T], data: dict | list) -> T | list[T]:
     return data
 
 
-def _is_dataclass_type(obj: Any | None) -> TypeIs[type[DataclassInstance]]:
+def _is_dataclass_type(obj: Any | None) -> "TypeIs[type[DataclassInstance]]":  # noqa: UP037
     return is_dataclass(obj) and isinstance(obj, type)
