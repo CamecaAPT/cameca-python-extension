@@ -25,7 +25,7 @@ class RpcLogHandler(logging.Handler):
                     level=self._map_to_host_level(record.levelno),
                     loggerName=record.name,
                     message=record.getMessage(),
-                    timestamp=record.created,
+                    timestamp=int(record.created) * 1000 + int(record.msecs),
                     exception=exc_text,
                     stackInfo=record.stack_info,
                 )

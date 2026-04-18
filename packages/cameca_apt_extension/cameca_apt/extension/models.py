@@ -15,6 +15,6 @@ class HostLogRecord:
     level: HostLogLevel
     loggerName: str
     message: str
-    timestamp: float
+    timestamp: int
     exception: str | None
     stackInfo: str | None
