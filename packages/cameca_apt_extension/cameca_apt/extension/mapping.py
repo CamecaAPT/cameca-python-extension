@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import re
 from collections.abc import Callable
-from dataclasses import is_dataclass
+from dataclasses import asdict, is_dataclass
 from typing import (
     TYPE_CHECKING,
     Any,
@@ -36,6 +36,12 @@ def to_snake_case(value: str) -> str:
 
 T = TypeVar("T")
 KeyTransformer: TypeAlias = Callable[[str], str]
+
+
+def prepare_rpc(value: Any) -> Any:
+    if is_dataclass(value) and not isinstance(value, type):
+        return transform_keys(asdict(value), to_camel_case)
+    return value
 
 
 @overload

@@ -1,8 +1,8 @@
 from dataclasses import dataclass
-from enum import Enum
+from enum import IntEnum
 
 
-class HostLogLevel(Enum):
+class HostLogLevel(IntEnum):
     DEBUG = 1
     INFO = 2
     WARNING = 3
