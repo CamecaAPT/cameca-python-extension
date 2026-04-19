@@ -1,5 +1,9 @@
+import operator
 from dataclasses import dataclass
 from enum import IntEnum
+from functools import reduce
+
+import numpy as np
 
 
 class HostLogLevel(IntEnum):
@@ -18,3 +22,41 @@ class HostLogRecord:
     timestamp: int
     exception: str | None
     stack_info: str | None
+
+
+@dataclass
+class SectionInfo:
+    unit: str
+    protected: bool
+    virtual: bool
+    record_count: int
+    values_per_record: int
+    type: str
+
+    @property
+    def shape(self) -> tuple[int, int]:
+        return (self.record_count, self.values_per_record)
+
+    @property
+    def dtype(self) -> np.dtype:
+        return np.dtype(self.type)
+
+
+@dataclass
+class BufferDef:
+    type_str: str
+    shape: list[int]
+
+    @property
+    def size(self) -> int:
+        return reduce(operator.mul, self.shape, 1)
+
+    @property
+    def capacity(self) -> int:
+        return np.dtype(self.type_str).itemsize * self.size
+
+
+@dataclass
+class MemMapArrayInfo:
+    id: str
+    buffer: BufferDef

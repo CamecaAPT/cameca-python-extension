@@ -1,7 +1,8 @@
 import logging
 
+import numpy as np
 from cameca_apt.extension.host import Host
-from cameca_apt.extension.models import HostLogLevel, HostLogRecord
+from cameca_apt.extension.models import HostLogLevel, HostLogRecord, SectionInfo
 
 _LOG_LEVEL_MAP: dict[HostLogLevel, int] = {
     HostLogLevel.DEBUG: logging.DEBUG,
@@ -27,3 +28,12 @@ class DevHost(Host):
 
     def filename(self) -> str:
         return "No filename in DevHost"
+
+    def sections(self) -> list[str]:
+        raise NotImplementedError("DevHost.sections not implemented")
+
+    def section_info(self, section_name: str) -> SectionInfo | None:
+        raise NotImplementedError("DevHost.section_info not implemented")
+
+    def section_data(self, section_name: str) -> np.ndarray | None:
+        raise NotImplementedError("DevHost.section_data not implemented")

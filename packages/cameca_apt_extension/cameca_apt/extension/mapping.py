@@ -44,6 +44,12 @@ def prepare_rpc(value: Any) -> Any:
     return value
 
 
+def typed_from_rpc(cls: type[T], data: dict | None) -> T | None:
+    if data is None:
+        return None
+    return to_typed(cls, transform_keys(data, to_snake_case))
+
+
 @overload
 def transform_keys(data: dict, transformer: KeyTransformer) -> dict: ...
 @overload
@@ -89,6 +95,12 @@ def to_typed(cls: type[T], data: dict | list) -> T | list[T]:
     elif isinstance(data, list):
         return [to_typed(cls, i) for i in data]
     return data
+
+
+def serialize_dtype(dt):
+    if dt.names is not None:
+        return dt.descr
+    return dt.str
 
 
 def _is_dataclass_type(obj: Any | None) -> "TypeIs[type[DataclassInstance]]":  # noqa: UP037
