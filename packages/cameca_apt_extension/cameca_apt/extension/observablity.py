@@ -23,11 +23,11 @@ class RpcLogHandler(logging.Handler):
             host.log(
                 HostLogRecord(
                     level=self._map_to_host_level(record.levelno),
-                    loggerName=record.name,
+                    logger_name=record.name,
                     message=record.getMessage(),
                     timestamp=int(record.created) * 1000 + int(record.msecs),
                     exception=exc_text,
-                    stackInfo=record.stack_info,
+                    stack_info=record.stack_info,
                 )
             )
         except Exception:

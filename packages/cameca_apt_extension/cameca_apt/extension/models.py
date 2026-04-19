@@ -13,8 +13,8 @@ class HostLogLevel(IntEnum):
 @dataclass
 class HostLogRecord:
     level: HostLogLevel
-    loggerName: str
+    logger_name: str
     message: str
     timestamp: int
     exception: str | None
-    stackInfo: str | None
+    stack_info: str | None

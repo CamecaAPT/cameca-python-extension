@@ -21,7 +21,7 @@ class DevHost(Host):
     # Don't log this call with log_call -- infinite recursion
     def log(self, record: HostLogRecord) -> None:
         level = _LOG_LEVEL_MAP.get(record.level, logging.INFO)
-        logger.log(level, "[%s] %s", record.loggerName, record.message)
+        logger.log(level, "[%s] %s", record.logger_name, record.message)
         if record.exception:
             logger.log(level, record.exception)
 
