@@ -2,6 +2,7 @@ import logging
 import mmap
 from collections.abc import Iterator
 from contextlib import contextmanager
+from typing import cast
 
 import numpy as np
 
@@ -11,6 +12,7 @@ from cameca_apt.extension.models import (
     BufferDef,
     HostLogRecord,
     MemMapArrayInfo,
+    RpcAnalysisTreeNode,
     SectionInfo,
 )
 from cameca_apt.extension.rpc import RpcPeer
@@ -45,8 +47,38 @@ class RpcHost(Host):
             return None
         return self._read_mmap(mmap_info)
 
-    def nodes(self) -> AnalysisTreeNode:
-        return self._rpc.nodes()
+    def analysis_id(self) -> str:
+        return self._rpc.analysis_id()
+
+    def analysis_tree(self) -> AnalysisTreeNode:
+        root = self._rpc.analysis_tree()
+        return self._map_analysisTree(root, None, {})
+
+    def _map_analysisTree(
+        self,
+        node: RpcAnalysisTreeNode,
+        parent: AnalysisTreeNode | None,
+        ion_data_owners: dict[str, AnalysisTreeNode],
+    ) -> AnalysisTreeNode:
+
+        new_node = AnalysisTreeNode(
+            id=node.id,
+            name=node.name,
+            title=node.title,
+            data_section_name=node.data_section_name,
+            type_id=node.type_id,
+            parent=parent,
+            # Following populated after object creation
+            ion_data_owner=cast(AnalysisTreeNode, None),
+            children=[],
+        )
+        ion_data_owners[node.id] = new_node
+        new_node.ion_data_owner = ion_data_owners[node.ion_data_owner_id]
+        new_node.children = [
+            self._map_analysisTree(child, new_node, ion_data_owners)
+            for child in node.children
+        ]
+        return new_node
 
     def _read_mmap(self, mm_info: MemMapArrayInfo) -> np.ndarray:
         try:

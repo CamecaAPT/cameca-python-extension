@@ -2,7 +2,7 @@ from abc import ABC, abstractmethod
 
 import numpy as np
 
-from cameca_apt.extension.models import HostLogRecord, SectionInfo
+from cameca_apt.extension.models import AnalysisTreeNode, HostLogRecord, SectionInfo
 
 
 class Host(ABC):
@@ -26,4 +26,12 @@ class Host(ABC):
 
     @abstractmethod
     def section_data(self, section_name: str) -> np.ndarray | None:
+        pass
+
+    @abstractmethod
+    def analysis_id(self) -> str:
+        pass
+
+    @abstractmethod
+    def analysis_tree(self) -> AnalysisTreeNode:
         pass

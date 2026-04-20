@@ -63,6 +63,23 @@ class MemMapArrayInfo:
 
 
 @dataclass
+class RpcAnalysisTreeNode:
+    id: str
+    name: str
+    title: str
+    data_section_name: str
+    type_id: str
+    ion_data_owner_id: str
+    children: "list[RpcAnalysisTreeNode]"
+
+
+@dataclass
 class AnalysisTreeNode:
     id: str
-    children: list["AnalysisTreeNode"]
+    name: str
+    title: str
+    data_section_name: str
+    type_id: str
+    ion_data_owner: "AnalysisTreeNode"  # Root owns own ion data, so never None
+    parent: "AnalysisTreeNode | None"
+    children: "list[AnalysisTreeNode]"

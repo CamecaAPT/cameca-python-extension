@@ -2,10 +2,10 @@ from typing import Any, cast
 
 from cameca_apt.extension.mapping import prepare_rpc, typed_from_rpc
 from cameca_apt.extension.models import (
-    AnalysisTreeNode,
     BufferDef,
     HostLogRecord,
     MemMapArrayInfo,
+    RpcAnalysisTreeNode,
     SectionInfo,
 )
 from cameca_apt.extension.rpc import RpcPeer
@@ -45,14 +45,30 @@ class RpcProtocol:
             MemMapArrayInfo, self.invoke_raw("sectionData", section_name)
         )
 
-    def nodes(self) -> AnalysisTreeNode:
-        """Get tree of nodes IDs in the analysis set
+    def analysis_id(self) -> str:
+        return self.invoke_raw("analysisId")
+
+    def analysis_tree(self) -> RpcAnalysisTreeNode:
+        """Get tree of nodes in the analysis set
 
         Always returns root node which can be traversed. All analysis
         trees have a root node, so this will never return None.
         """
         return cast(
-            AnalysisTreeNode, typed_from_rpc(AnalysisTreeNode, self.invoke_raw("nodes"))
+            RpcAnalysisTreeNode,
+            typed_from_rpc(RpcAnalysisTreeNode, self.invoke_raw("analysisTree")),
+        )
+
+    def ion_data_owner_tree(self) -> RpcAnalysisTreeNode:
+        """Get tree of nodes IDs in the analysis set
+
+        Always returns root node which can be traversed. The tree is defined
+        not by analysis tree parent, but by data ownership. This can in edge
+        cases can flatten a level.
+        """
+        return cast(
+            RpcAnalysisTreeNode,
+            typed_from_rpc(RpcAnalysisTreeNode, self.invoke_raw("ionDataOwnerTree")),
         )
 
     def mmap_alloc(self, buffer_def: BufferDef) -> str:

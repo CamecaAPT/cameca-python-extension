@@ -2,7 +2,12 @@ import logging
 
 import numpy as np
 from cameca_apt.extension.host import Host
-from cameca_apt.extension.models import HostLogLevel, HostLogRecord, SectionInfo
+from cameca_apt.extension.models import (
+    AnalysisTreeNode,
+    HostLogLevel,
+    HostLogRecord,
+    SectionInfo,
+)
 
 _LOG_LEVEL_MAP: dict[HostLogLevel, int] = {
     HostLogLevel.DEBUG: logging.DEBUG,
@@ -37,3 +42,9 @@ class DevHost(Host):
 
     def section_data(self, section_name: str) -> np.ndarray | None:
         raise NotImplementedError("DevHost.section_data not implemented")
+
+    def analysis_id(self) -> str:
+        raise NotImplementedError("DevHost.analysis_id not implemented")
+
+    def analysis_tree(self) -> AnalysisTreeNode:
+        raise NotImplementedError("DevHost.analysis_tree not implemented")
