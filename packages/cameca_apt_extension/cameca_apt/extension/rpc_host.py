@@ -1,10 +1,17 @@
 import logging
 import mmap
+from collections.abc import Iterator
+from contextlib import contextmanager
 
 import numpy as np
 
 from cameca_apt.extension.host import Host
-from cameca_apt.extension.models import HostLogRecord, MemMapArrayInfo, SectionInfo
+from cameca_apt.extension.models import (
+    BufferDef,
+    HostLogRecord,
+    MemMapArrayInfo,
+    SectionInfo,
+)
 from cameca_apt.extension.rpc import RpcPeer
 from cameca_apt.extension.rpc_protocol import RpcProtocol
 
@@ -50,6 +57,39 @@ class RpcHost(Host):
             return data
         finally:
             self._mmap_dispose(mm_info.id)
+
+    @contextmanager
+    def _write_mmap(self, data: np.ndarray) -> Iterator[str]:
+        # Get array single type
+        mm_name = None
+        try:
+            mm_name = self._write_to_host_mmap(data)
+            yield mm_name
+        finally:
+            if mm_name is not None:
+                self._mmap_dispose(mm_name)
+
+    def _write_to_host_mmap(self, data: np.ndarray) -> str:
+        # Get array single type
+        if data.dtype.name is None:
+            raise RuntimeError(
+                f"Only basic datatypes can be mapped to the host: {data.dtype.name=}"
+            )
+        buffer_def = BufferDef(type_str=data.dtype.str, shape=list(data.shape))
+        mm_name = None
+        try:
+            mm_name = self._rpc.mmap_alloc(buffer_def)
+            with mmap.mmap(
+                -1, data.nbytes, tagname=mm_name, access=mmap.ACCESS_WRITE
+            ) as mm:
+                mmap_array = np.ndarray(data.shape, dtype=data.dtype, buffer=mm)
+                np.copyto(mmap_array, data)
+                # delete the view after using to write to the underlying mmap to allow mmap to be closed
+                del mmap_array
+            return mm_name
+        except Exception:
+            logger.error("Failure writing data to the shared memory map")
+            raise
 
     def _mmap_dispose(self, id: str) -> None:
         return self._rpc.mmap_dispose(id)

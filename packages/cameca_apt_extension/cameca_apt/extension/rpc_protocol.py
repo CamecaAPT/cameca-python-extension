@@ -1,7 +1,12 @@
 from typing import Any
 
 from cameca_apt.extension.mapping import prepare_rpc, typed_from_rpc
-from cameca_apt.extension.models import HostLogRecord, MemMapArrayInfo, SectionInfo
+from cameca_apt.extension.models import (
+    BufferDef,
+    HostLogRecord,
+    MemMapArrayInfo,
+    SectionInfo,
+)
 from cameca_apt.extension.rpc import RpcPeer
 
 
@@ -38,6 +43,9 @@ class RpcProtocol:
         return typed_from_rpc(
             MemMapArrayInfo, self.invoke_raw("sectionData", section_name)
         )
+
+    def mmap_alloc(self, buffer_def: BufferDef) -> str:
+        return self.invoke_raw("mmap.alloc", prepare_rpc(buffer_def))
 
     def mmap_dispose(self, id: str) -> None:
         return self.invoke_raw("mmap.dispose", id)
