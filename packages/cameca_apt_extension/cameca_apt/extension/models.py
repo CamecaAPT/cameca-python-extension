@@ -60,3 +60,9 @@ class BufferDef:
 class MemMapArrayInfo:
     id: str
     buffer: BufferDef
+
+
+@dataclass
+class AnalysisTreeNode:
+    id: str
+    children: list["AnalysisTreeNode"]

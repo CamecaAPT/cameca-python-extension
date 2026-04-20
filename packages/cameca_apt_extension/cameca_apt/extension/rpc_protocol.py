@@ -1,7 +1,8 @@
-from typing import Any
+from typing import Any, cast
 
 from cameca_apt.extension.mapping import prepare_rpc, typed_from_rpc
 from cameca_apt.extension.models import (
+    AnalysisTreeNode,
     BufferDef,
     HostLogRecord,
     MemMapArrayInfo,
@@ -42,6 +43,16 @@ class RpcProtocol:
     def section_data(self, section_name: str) -> MemMapArrayInfo | None:
         return typed_from_rpc(
             MemMapArrayInfo, self.invoke_raw("sectionData", section_name)
+        )
+
+    def nodes(self) -> AnalysisTreeNode:
+        """Get tree of nodes IDs in the analysis set
+
+        Always returns root node which can be traversed. All analysis
+        trees have a root node, so this will never return None.
+        """
+        return cast(
+            AnalysisTreeNode, typed_from_rpc(AnalysisTreeNode, self.invoke_raw("nodes"))
         )
 
     def mmap_alloc(self, buffer_def: BufferDef) -> str:

@@ -7,6 +7,7 @@ import numpy as np
 
 from cameca_apt.extension.host import Host
 from cameca_apt.extension.models import (
+    AnalysisTreeNode,
     BufferDef,
     HostLogRecord,
     MemMapArrayInfo,
@@ -43,6 +44,9 @@ class RpcHost(Host):
         if mmap_info is None:
             return None
         return self._read_mmap(mmap_info)
+
+    def nodes(self) -> AnalysisTreeNode:
+        return self._rpc.nodes()
 
     def _read_mmap(self, mm_info: MemMapArrayInfo) -> np.ndarray:
         try:
