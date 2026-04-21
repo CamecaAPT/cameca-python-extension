@@ -44,9 +44,11 @@ def prepare_rpc(value: Any) -> Any:
     return value
 
 
-def typed_from_rpc(cls: type[T], data: dict | None) -> T | None:
-    if data is None:
-        return None
+@overload
+def typed_from_rpc(cls: type[T], data: dict) -> T: ...
+@overload
+def typed_from_rpc(cls: type[T], data: list) -> list[T]: ...
+def typed_from_rpc(cls: type[T], data: dict | list) -> T | list[T]:
     return to_typed(cls, transform_keys(data, to_snake_case))
 
 

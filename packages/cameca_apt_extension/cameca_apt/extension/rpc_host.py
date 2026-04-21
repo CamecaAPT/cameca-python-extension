@@ -2,7 +2,7 @@ import logging
 import mmap
 from collections.abc import Iterator
 from contextlib import contextmanager
-from typing import cast
+from typing import Any, cast
 
 import numpy as np
 
@@ -10,9 +10,15 @@ from cameca_apt.extension.host import Host
 from cameca_apt.extension.models import (
     AnalysisTreeNode,
     BufferDef,
+    DataState,
+    HistogramData,
     HostLogRecord,
+    IonRange,
+    MassSpectrumData,
     MemMapArrayInfo,
     RpcAnalysisTreeNode,
+    RpcHistogramData,
+    RpcMassSpectrumData,
     SectionInfo,
 )
 from cameca_apt.extension.rpc import RpcPeer
@@ -52,9 +58,47 @@ class RpcHost(Host):
 
     def analysis_tree(self) -> AnalysisTreeNode:
         root = self._rpc.analysis_tree()
-        return self._map_analysisTree(root, None, {})
+        return self._map_analysis_tree(root, None, {})
 
-    def _map_analysisTree(
+    def get_data_types(self, node_id: str) -> list[str]:
+        return self._rpc.get_data_types(node_id)
+
+    def get_data(self, node_id: str, type: str) -> Any:
+        return self._rpc.get_data(node_id, type)
+
+    def mass_spectrum_data(self, node_id: str | None = None) -> MassSpectrumData | None:
+        data = self._rpc.mass_spectrum_data(node_id)
+        if data is None:
+            return None
+        return self._map_mass_spectrum_data(data)
+
+    def get_ranges(self, node_id: str | None = None) -> list[IonRange]:
+        return self._rpc.get_ranges(node_id)
+
+    def set_ranges(self, ranges: list[IonRange], node_id: str | None = None) -> bool:
+        return self._rpc.set_ranges(ranges, node_id)
+
+    def data_state(self) -> DataState:
+        return self._rpc.data_state()
+
+    def _map_mass_spectrum_data(
+        self,
+        data: RpcMassSpectrumData,
+    ) -> MassSpectrumData:
+
+        return MassSpectrumData(
+            mass_histogram=self._map_histogram_data(data.mass_histogram),
+            background_model=self._map_histogram_data(data.background_model),
+        )
+
+    def _map_histogram_data(
+        self,
+        data: RpcHistogramData,
+    ) -> HistogramData:
+
+        return HistogramData(data.start, data.bin_width, self._read_mmap(data.values))
+
+    def _map_analysis_tree(
         self,
         node: RpcAnalysisTreeNode,
         parent: AnalysisTreeNode | None,
@@ -75,7 +119,7 @@ class RpcHost(Host):
         ion_data_owners[node.id] = new_node
         new_node.ion_data_owner = ion_data_owners[node.ion_data_owner_id]
         new_node.children = [
-            self._map_analysisTree(child, new_node, ion_data_owners)
+            self._map_analysis_tree(child, new_node, ion_data_owners)
             for child in node.children
         ]
         return new_node
@@ -120,7 +164,8 @@ class RpcHost(Host):
             ) as mm:
                 mmap_array = np.ndarray(data.shape, dtype=data.dtype, buffer=mm)
                 np.copyto(mmap_array, data)
-                # delete the view after using to write to the underlying mmap to allow mmap to be closed
+                # delete the view after using to write to the underlying mmap to allow
+                # mmap to be closed
                 del mmap_array
             return mm_name
         except Exception:

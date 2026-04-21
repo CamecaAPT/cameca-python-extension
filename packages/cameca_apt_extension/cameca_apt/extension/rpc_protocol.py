@@ -1,11 +1,14 @@
-from typing import Any, cast
+from typing import Any
 
 from cameca_apt.extension.mapping import prepare_rpc, typed_from_rpc
 from cameca_apt.extension.models import (
     BufferDef,
+    DataState,
     HostLogRecord,
+    IonRange,
     MemMapArrayInfo,
     RpcAnalysisTreeNode,
+    RpcMassSpectrumData,
     SectionInfo,
 )
 from cameca_apt.extension.rpc import RpcPeer
@@ -38,12 +41,12 @@ class RpcProtocol:
         return self.invoke_raw("sections")
 
     def section_info(self, section_name: str) -> SectionInfo | None:
-        return typed_from_rpc(SectionInfo, self.invoke_raw("sectionInfo", section_name))
+        resp = self.invoke_raw("sectionInfo", section_name)
+        return typed_from_rpc(SectionInfo, resp) if resp is not None else None
 
     def section_data(self, section_name: str) -> MemMapArrayInfo | None:
-        return typed_from_rpc(
-            MemMapArrayInfo, self.invoke_raw("sectionData", section_name)
-        )
+        resp = self.invoke_raw("sectionData", section_name)
+        return typed_from_rpc(MemMapArrayInfo, resp) if resp is not None else None
 
     def analysis_id(self) -> str:
         return self.invoke_raw("analysisId")
@@ -54,22 +57,28 @@ class RpcProtocol:
         Always returns root node which can be traversed. All analysis
         trees have a root node, so this will never return None.
         """
-        return cast(
-            RpcAnalysisTreeNode,
-            typed_from_rpc(RpcAnalysisTreeNode, self.invoke_raw("analysisTree")),
-        )
+        return typed_from_rpc(RpcAnalysisTreeNode, self.invoke_raw("analysisTree"))
 
-    def ion_data_owner_tree(self) -> RpcAnalysisTreeNode:
-        """Get tree of nodes IDs in the analysis set
+    def get_data_types(self, node_id: str) -> list[str]:
+        return self.invoke_raw("getDataTypes", node_id)
 
-        Always returns root node which can be traversed. The tree is defined
-        not by analysis tree parent, but by data ownership. This can in edge
-        cases can flatten a level.
-        """
-        return cast(
-            RpcAnalysisTreeNode,
-            typed_from_rpc(RpcAnalysisTreeNode, self.invoke_raw("ionDataOwnerTree")),
-        )
+    def get_data(self, node_id: str, type: str) -> Any:
+        return self.invoke_raw("getData", node_id, type)
+
+    def mass_spectrum_data(
+        self, node_id: str | None = None
+    ) -> RpcMassSpectrumData | None:
+        resp = self.invoke_raw("massSpectrumData", node_id)
+        return typed_from_rpc(RpcMassSpectrumData, resp) if resp is not None else None
+
+    def get_ranges(self, node_id: str | None = None) -> list[IonRange]:
+        return typed_from_rpc(IonRange, self.invoke_raw("getRanges", node_id))
+
+    def set_ranges(self, ranges: list[IonRange], node_id: str | None = None) -> bool:
+        return self.invoke_raw("setRanges", list(map(prepare_rpc, ranges)), node_id)
+
+    def data_state(self) -> DataState:
+        return typed_from_rpc(DataState, self.invoke_raw("dataState", None))
 
     def mmap_alloc(self, buffer_def: BufferDef) -> str:
         return self.invoke_raw("mmap.alloc", prepare_rpc(buffer_def))

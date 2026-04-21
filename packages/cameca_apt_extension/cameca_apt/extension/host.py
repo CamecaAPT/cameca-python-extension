@@ -2,7 +2,14 @@ from abc import ABC, abstractmethod
 
 import numpy as np
 
-from cameca_apt.extension.models import AnalysisTreeNode, HostLogRecord, SectionInfo
+from cameca_apt.extension.models import (
+    AnalysisTreeNode,
+    DataState,
+    HostLogRecord,
+    IonRange,
+    MassSpectrumData,
+    SectionInfo,
+)
 
 
 class Host(ABC):
@@ -34,4 +41,28 @@ class Host(ABC):
 
     @abstractmethod
     def analysis_tree(self) -> AnalysisTreeNode:
+        pass
+
+    @abstractmethod
+    def get_data_types(self, node_id: str) -> list[str]:
+        pass
+
+    @abstractmethod
+    def get_data(self, node_id: str, type: str) -> None:
+        pass
+
+    @abstractmethod
+    def mass_spectrum_data(self, node_id: str | None = None) -> MassSpectrumData | None:
+        pass
+
+    @abstractmethod
+    def get_ranges(self, node_id: str | None = None) -> list[IonRange]:
+        pass
+
+    @abstractmethod
+    def set_ranges(self, ranges: list[IonRange], node_id: str | None = None) -> bool:
+        pass
+
+    @abstractmethod
+    def data_state(self) -> DataState:
         pass

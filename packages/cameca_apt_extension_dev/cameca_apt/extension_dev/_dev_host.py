@@ -4,8 +4,11 @@ import numpy as np
 from cameca_apt.extension.host import Host
 from cameca_apt.extension.models import (
     AnalysisTreeNode,
+    DataState,
     HostLogLevel,
     HostLogRecord,
+    IonRange,
+    MassSpectrumData,
     SectionInfo,
 )
 
@@ -48,3 +51,21 @@ class DevHost(Host):
 
     def analysis_tree(self) -> AnalysisTreeNode:
         raise NotImplementedError("DevHost.analysis_tree not implemented")
+
+    def get_data_types(self, node_id: str) -> list[str]:
+        raise NotImplementedError("DevHost.get_data_types not implemented")
+
+    def get_data(self, node_id: str, type: str) -> None:
+        raise NotImplementedError("DevHost.get_data not implemented")
+
+    def mass_spectrum_data(self, node_id: str | None = None) -> MassSpectrumData | None:
+        raise NotImplementedError("DevHost.mass_spectrum_data not implemented")
+
+    def get_ranges(self, node_id: str | None = None) -> list[IonRange]:
+        raise NotImplementedError("DevHost.get_ranges not implemented")
+
+    def set_ranges(self, ranges: list[IonRange], node_id: str | None = None) -> bool:
+        raise NotImplementedError("DevHost.set_ranges not implemented")
+
+    def data_state(self) -> DataState:
+        raise NotImplementedError("DevHost.data_state not implemented")
