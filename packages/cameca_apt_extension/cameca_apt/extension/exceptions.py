@@ -16,3 +16,13 @@ class RpcError(Exception):
         super().__init__(error.get("message", "Unknown RPC error"))
         self.code: int | None = error.get("code")
         self.data: Any = error.get("data")
+
+
+class CancellationError(Exception):
+    """Optionally raised when the request is cancelled to early-out of processing.
+
+    Exception is used to immediately exit running process, and the defined error
+    is use so the host can use the error response to handle cancellation cleanly.
+    """
+
+    pass

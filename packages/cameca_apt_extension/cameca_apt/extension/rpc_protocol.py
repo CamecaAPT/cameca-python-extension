@@ -28,11 +28,24 @@ class RpcProtocol:
     def __init__(self, rpc_peer: RpcPeer) -> None:
         self._rpc_peer = rpc_peer
 
-    def invoke_raw(self, method: str, *args) -> Any:
-        return self._rpc_peer.invoke(method, args)
+    def is_cancellation_requested(self) -> bool:
+        return self._rpc_peer.is_cancellation_requested()
+
+    def invoke_raw(self, method: str, *args, **kwargs) -> Any:
+        if args and kwargs:
+            raise ValueError("Cannot have both args and kwargs in invoke_raw")
+        return self._rpc_peer.invoke(method, kwargs or args or None)
+
+    def notify_raw(self, method: str, *args, **kwargs) -> None:
+        if args and kwargs:
+            raise ValueError("Cannot have both args and kwargs in notify_raw")
+        return self._rpc_peer.notify(method, kwargs or args or None)
 
     def log(self, record: HostLogRecord) -> None:
-        return self.invoke_raw("log", prepare_rpc(record))
+        self.notify_raw("log", prepare_rpc(record))
+
+    def report_progress(self, token: int | str, value: float) -> None:
+        self.notify_raw("$/progress", **{"token": token, "value": value})
 
     def filename(self) -> str:
         return self.invoke_raw("filename")

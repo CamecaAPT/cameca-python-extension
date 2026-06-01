@@ -35,8 +35,15 @@ class RpcHost(Host):
     def __init__(self, rpc: RpcPeer) -> None:
         self._rpc = RpcProtocol(rpc)
 
+    @property
+    def is_cancelled(self) -> bool:
+        return self._rpc.is_cancellation_requested()
+
     def log(self, record: HostLogRecord) -> None:
         self._rpc.log(record)
+
+    def report_progress(self, token: int | str, value: float) -> None:
+        self._rpc.report_progress(token, value)
 
     def filename(self) -> str:
         return self._rpc.filename()

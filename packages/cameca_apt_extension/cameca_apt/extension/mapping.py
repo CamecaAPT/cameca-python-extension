@@ -39,9 +39,18 @@ KeyTransformer: TypeAlias = Callable[[str], str]
 
 
 def prepare_rpc(value: Any) -> Any:
-    if is_dataclass(value) and not isinstance(value, type):
-        return transform_keys(asdict(value), to_camel_case)
+    dict_like = _get_dict_like(value)
+    if dict_like is not None:
+        return transform_keys(dict_like, to_camel_case)
     return value
+
+
+def _get_dict_like(value: Any) -> dict | None:
+    if is_dataclass(value) and not isinstance(value, type):
+        return asdict(value)
+    if isinstance(value, dict):
+        return value
+    return None
 
 
 @overload

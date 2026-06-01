@@ -22,10 +22,22 @@ def parse_args(args):
     parser.add_argument(
         "-v", "--verbose", action="store_true", help="Verbose logging output"
     )
+    parser.add_argument(
+        "--log",
+        default="INFO",
+        choices=["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"],
+        help="Set the main logging level (default: INFO)",
+    )
+    parser.add_argument(
+        "--log-rpc",
+        default="WARNING",
+        choices=["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"],
+        help="Set the RPC logging level (default: WARNING)",
+    )
     return parser.parse_args(args)
 
 
-def main():
+def main() -> None:
     args = parse_args(sys.argv[1:])
     configure_logging(args.verbose)
     try:
@@ -34,7 +46,7 @@ def main():
             peer = RpcPeer(sock, registry)
             peer.start()
             bind_host(RpcHost(peer))
-            attach_rpc_log_handler()
+            attach_rpc_log_handler(args.log_rpc)
             peer.wait()
     except Exception:
         logger.exception("A fatal error occured running the Python extension")

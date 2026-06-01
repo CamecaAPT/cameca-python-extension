@@ -4,6 +4,7 @@ from enum import IntEnum
 from functools import reduce
 
 import numpy as np
+import numpy.typing as npt
 
 
 class HostLogLevel(IntEnum):
@@ -102,7 +103,7 @@ class RpcMassSpectrumData:
 class HistogramData:
     start: float
     bin_width: float
-    values: np.ndarray
+    values: npt.NDArray[np.float32]
 
 
 @dataclass

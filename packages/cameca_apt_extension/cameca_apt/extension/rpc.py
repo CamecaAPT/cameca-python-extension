@@ -8,7 +8,12 @@ from collections.abc import Sequence
 from concurrent.futures import Future, ThreadPoolExecutor
 from typing import Any
 
-from cameca_apt.extension.exceptions import MethodNotFoundError, RpcError
+from cameca_apt.extension.exceptions import (
+    CancellationError,
+    MethodNotFoundError,
+    RpcError,
+)
+from cameca_apt.extension.mapping import prepare_rpc
 from cameca_apt.extension.registry import MethodRegistry
 
 logger = logging.getLogger(__name__)
@@ -43,7 +48,13 @@ def _recv_msg(sock: socket.socket) -> dict:
 
 
 def _send_msg(sock: socket.socket, msg: dict) -> None:
-    payload = json.dumps(msg, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
+    try:
+        payload = json.dumps(msg, separators=(",", ":"), ensure_ascii=False).encode(
+            "utf-8"
+        )
+    except:
+        logger.exception("Exception serializing message data")
+        raise
     logger.debug("Send Msg: %s", payload)
     header = struct.pack(">I", len(payload))
     sock.sendall(header + payload)
@@ -77,7 +88,7 @@ def _make_notification(method: str, params: Sequence | dict | None) -> dict:
 
 
 def _make_result(req_id: str, result: Any) -> dict:
-    return {"jsonrpc": "2.0", "id": req_id, "result": result}
+    return {"jsonrpc": "2.0", "id": req_id, "result": prepare_rpc(result)}
 
 
 def _make_error(req_id: str, code: int, message: str) -> dict:
@@ -90,11 +101,12 @@ def _make_error(req_id: str, code: int, message: str) -> dict:
 
 
 class RpcErrorCode:
-    PARSE_ERROR = -32700  # Invalid JSON received
     INVALID_REQUEST = -32600  # Not a valid Request object
     METHOD_NOT_FOUND = -32601  # Method does not exist / is not available
     INVALID_PARAMS = -32602  # Invalid method parameter(s)
     INTERNAL_ERROR = -32603  # Internal JSON-RPC error
+    PARSE_ERROR = -32700  # Invalid JSON received
+    REQUEST_CANCELLED = -32800  # Request cancelled (client- or server-initiated)
     # -32000 to -32099 are reserved for server-defined errors
 
 
@@ -113,6 +125,7 @@ class RpcPeer:
     """
 
     _BUILTIN_SHUTDOWN = "sys.shutdown"
+    _BUILTIN_CANCEL = "$/cancelRequest"
 
     def __init__(
         self,
@@ -128,6 +141,10 @@ class RpcPeer:
 
         self._pending: dict[str, Future] = {}
         self._pending_lock = threading.Lock()
+
+        self._cancel_event = threading.Event()
+        self._cancel_request_id: int | str | None = None
+        self._current_request_lock = threading.Lock()
 
         self._done = threading.Event()
 
@@ -180,13 +197,17 @@ class RpcPeer:
     def notify(
         self,
         method: str,
-        params: list | dict | None = None,
+        params: Sequence | dict | None = None,
     ) -> None:
         """Send a JSON-RPC notification (no ``id``; no response expected)."""
         self._send(_make_notification(method, params))
 
+    def is_cancellation_requested(self) -> bool:
+        """Return True if a cancellation request has been received since the last call."""
+        return self._cancel_event.is_set()
+
     def wait(self) -> None:
-        """
+        """dafs
         Block the calling thread until the peer shuts down or the connection drops.
         """
         self._done.wait()
@@ -219,7 +240,13 @@ class RpcPeer:
                 if _is_response(msg):
                     self._handle_response(msg)
                 elif _is_request(msg):
-                    self._executor.submit(self._handle_inbound_request, msg)
+                    method = msg.get("method", "")
+                    # Handle shutdown and cancellation control messages in the reader
+                    # thread to correctly handle inturrupting long-running handlers.
+                    if method in (self._BUILTIN_SHUTDOWN, self._BUILTIN_CANCEL):
+                        self._handle_control(msg)
+                    else:
+                        self._executor.submit(self._handle_inbound_request, msg)
                 # Unknown message shapes are silently dropped (spec-compliant).
         except Exception as ex:
             self._fail_all_pending(ex)
@@ -238,7 +265,7 @@ class RpcPeer:
         else:
             fut.set_result(msg.get("result"))
 
-    def _handle_inbound_request(self, req: dict) -> None:
+    def _handle_control(self, req: dict) -> None:
         is_notification = "id" not in req
         method = req.get("method", "")
 
@@ -252,22 +279,60 @@ class RpcPeer:
             threading.Thread(target=self.close, daemon=True).start()
             return
 
-        # --- Registry dispatch ---
-        try:
-            result = self._registry.dispatch(method, req.get("params"))
-        except MethodNotFoundError:
+        # --- Built-in: $/cancelRequest ---
+        if method == self._BUILTIN_CANCEL:
+            params = req.get("params")
+            target_id = params.get("id") if isinstance(params, dict) else None
+            with self._current_request_lock:
+                if target_id is not None and target_id == self._cancel_request_id:
+                    self._cancel_event.set()
             if not is_notification:
-                self._send(
-                    _make_error(
-                        req["id"], RpcErrorCode.METHOD_NOT_FOUND, "Method not found"
-                    )
-                )
-            return
-        except Exception as ex:
-            if not is_notification:
-                self._send(_make_error(req["id"], RpcErrorCode.INTERNAL_ERROR, str(ex)))
+                self._send(_make_result(req["id"], None))
             return
 
+    def _handle_inbound_request(self, req: dict) -> None:
+        is_notification = "id" not in req
+        method = req.get("method", "")
+
+        # --- Registry dispatch ---
+        req_id = req.get("id")
+        with self._current_request_lock:
+            self._cancel_request_id = req_id
+            self._cancel_event.clear()
+        try:
+            try:
+                result = self._registry.dispatch(method, req.get("params"))
+            except CancellationError:
+                if not is_notification:
+                    self._send(
+                        _make_error(
+                            req["id"],
+                            RpcErrorCode.REQUEST_CANCELLED,
+                            "Request cancelled",
+                        )
+                    )
+                return
+            except MethodNotFoundError:
+                if not is_notification:
+                    self._send(
+                        _make_error(
+                            req["id"], RpcErrorCode.METHOD_NOT_FOUND, "Method not found"
+                        )
+                    )
+                return
+            except Exception as ex:
+                if not is_notification:
+                    self._send(
+                        _make_error(req["id"], RpcErrorCode.INTERNAL_ERROR, str(ex))
+                    )
+                return
+        finally:
+            with self._current_request_lock:
+                self._cancel_event.clear()
+                self._cancel_request_id = None
+
+        logger.debug("Returning Result:")
+        logger.debug(result)
         if not is_notification:
             self._send(_make_result(req["id"], result))
 

@@ -36,3 +36,5 @@ indent-style = "space"
 
 [tool.mypy]
 strict = true
+namespace_packages = true
+explicit_package_bases = true

@@ -15,8 +15,17 @@ from cameca_apt.extension.models import (
 class Host(ABC):
     """Interface of available methods exposed by the Host"""
 
+    @property
+    @abstractmethod
+    def is_cancelled(self) -> bool:
+        pass
+
     @abstractmethod
     def log(self, record: HostLogRecord) -> None:
+        pass
+
+    @abstractmethod
+    def report_progress(self, token: int | str, value: float) -> None:
         pass
 
     @abstractmethod

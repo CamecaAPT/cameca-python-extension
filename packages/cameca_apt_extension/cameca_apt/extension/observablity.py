@@ -3,35 +3,58 @@ from __future__ import annotations
 import functools
 import inspect
 import logging
+import queue
+import threading
 import time
 import traceback
 
 from cameca_apt.extension.instances import host
 from cameca_apt.extension.models import HostLogLevel, HostLogRecord
 
+logger = logging.getLogger(__name__)
+
 
 class RpcLogHandler(logging.Handler):
     def __init__(self, level: logging._Level) -> None:
         super().__init__(level)
+        self._queue: queue.SimpleQueue[logging.LogRecord | None] = queue.SimpleQueue()
+        self._thread = threading.Thread(
+            target=self._drain, name="rpc-log-drain", daemon=True
+        )
+        self._thread.start()
 
     def emit(self, record: logging.LogRecord) -> None:
-        try:
-            exc_text = None
-            if record.exc_info and record.exc_info[0] is not None:
-                exc_text = "".join(traceback.format_exception(*record.exc_info))
+        if threading.current_thread() is self._thread:
+            # Avoid deadlock if logging from the drain thread
+            return
+        self._queue.put(record)
 
-            host.log(
-                HostLogRecord(
-                    level=self._map_to_host_level(record.levelno),
-                    logger_name=record.name,
-                    message=record.getMessage(),
-                    timestamp=int(record.created) * 1000 + int(record.msecs),
-                    exception=exc_text,
-                    stack_info=record.stack_info,
+    def close(self) -> None:
+        self._queue.put(None)
+        super().close()
+
+    def _drain(self) -> None:
+        while True:
+            record = self._queue.get()
+            if record is None:
+                break
+            try:
+                exc_text = None
+                if record.exc_info and record.exc_info[0] is not None:
+                    exc_text = "".join(traceback.format_exception(*record.exc_info))
+
+                host.log(
+                    HostLogRecord(
+                        level=self._map_to_host_level(record.levelno),
+                        logger_name=record.name,
+                        message=record.getMessage(),
+                        timestamp=int(record.created) * 1000 + int(record.msecs),
+                        exception=exc_text,
+                        stack_info=record.stack_info,
+                    )
                 )
-            )
-        except Exception:
-            self.handleError(record)
+            except Exception:
+                self.handleError(record)
 
     @staticmethod
     def _map_to_host_level(level: logging._Level) -> HostLogLevel:
@@ -47,8 +70,7 @@ class RpcLogHandler(logging.Handler):
             return HostLogLevel.CRITICAL
 
 
-def configure_logging(verbose: bool):
-    level = logging.DEBUG if verbose else logging.INFO
+def configure_logging(level: logging._Level = logging.INFO):
     logging.basicConfig(
         level=level,
         format="%(asctime)s [%(levelname)s] %(message)s",
